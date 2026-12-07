@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3d4c66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Давление">
+<title>Давление и погода</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❤️</text></svg>">
+<style>
+:root{--card:rgba(24,36,60,.28);--line:rgba(255,255,255,.16);--dim:rgba(255,255,255,.62);--sys:#ff7b7b;--dia:#64d2ff;--pul:#ffd60a;--press:#ffffff;--hum:#5eead4;--moon:#c4b5fd;--temp:#ffb340;
+--sky:linear-gradient(180deg,#45536b 0%,#5d6c86 45%,#8a8f9c 100%)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff;min-height:100vh;background:#45536b;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:var(--sky)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--clouds,.5);
+background:radial-gradient(40% 18% at 20% 8%,rgba(255,255,255,.35),transparent 70%),radial-gradient(35% 16% at 75% 5%,rgba(255,255,255,.3),transparent 70%),radial-gradient(45% 20% at 55% 22%,rgba(255,255,255,.18),transparent 70%)}
+button,input{font:inherit;color:inherit}
+button,.pill,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hero{text-align:center;padding:10px 16px 26px;text-shadow:0 1px 8px rgba(0,0,0,.15)}
+.hero .today{font-size:30px;font-weight:700;line-height:1.15;margin-bottom:14px}
+.hero .today small{display:block;font-size:19px;font-weight:500;opacity:.85;margin-bottom:2px}
+.hero .loc{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.hero .city{font-size:34px;font-weight:400;margin-top:2px}
+.hero .temp{font-size:96px;font-weight:200;line-height:1;margin:4px 0 2px 24px}
+.hero .cond{font-size:20px;font-weight:500}
+.hero .hl{font-size:18px;font-weight:500;margin-top:2px}
+.topbtns{display:flex;gap:8px;align-items:center;justify-content:flex-end;max-width:1120px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 0}
+.pill{background:var(--card);border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:34px;display:inline-flex;align-items:center}
+.pill:active,.btn:active,.tabs button:active{opacity:.7}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1120px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.s2{grid-column:span 2}.s4{grid-column:1/-1}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:14px 16px;min-width:0;position:relative}
+.cap{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.cap.line{border-bottom:1px solid var(--line);padding-bottom:8px}
+.title{font-size:20px;font-weight:600;margin-bottom:4px}
+.big{font-size:40px;font-weight:400;line-height:1.05}
+.sub{font-size:17px;font-weight:500}
+.note b{color:#fff}
+.note{font-size:14px;color:var(--dim);line-height:1.35}
+/* entry */
+.inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 10px}
+.inputs label{display:block;font-size:14px;font-weight:600;color:var(--dim);margin-bottom:4px;text-align:center}
+.inputs input{width:100%;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.18);border-radius:14px;font-size:38px;font-weight:500;text-align:center;padding:10px 4px;outline:none}
+.inputs input:focus{border-color:#fff;background:rgba(0,0,0,.26)}
+.inputs .k1 input{color:#ffd0d0}.inputs .k2 input{color:#cdefff}.inputs .k3 input{color:#fff1a8}
+.row{display:flex;gap:10px;align-items:center}
+.notein{flex:1;background:rgba(0,0,0,.15);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;font-size:16px;outline:none;min-width:0}
+.notein::placeholder{color:rgba(255,255,255,.5)}
+.save{background:#fff;color:#2c3a52;border:0;border-radius:14px;padding:14px 26px;font-size:19px;font-weight:700;cursor:pointer;white-space:nowrap}
+.save{transition:transform .08s}.save:active{transform:scale(.97);background:#e6ebf3}
+.when{font-size:15px;color:var(--dim);margin-top:10px;text-align:center}
+.err{color:#ffb4a8;font-size:15px;font-weight:600;text-align:center;margin-top:8px}.err:empty{display:none}
+/* bp bar */
+.bar{height:6px;border-radius:9px;position:relative;margin:12px 0 8px;background:linear-gradient(90deg,#64d2ff 0%,#34c759 20%,#ffd60a 42%,#ff9f0a 60%,#ff453a 80%,#bf5af2 100%)}
+.bar i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid rgba(0,0,0,.35);transform:translate(-50%,-50%)}
+/* chart */
+.tabs{display:flex;gap:4px;background:rgba(0,0,0,.15);border-radius:99px;padding:3px}
+.tabs button{border:0;background:none;border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer;color:var(--dim)}
+.tabs button.on{background:rgba(255,255,255,.25);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;margin:6px 0 4px}
+.legend button{border:0;background:none;color:var(--dim);font:inherit;padding:5px 2px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.legend i{width:15px;height:15px;border-radius:5px;background:var(--c);box-shadow:inset 0 0 0 1.5px var(--c);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;line-height:1;color:#12203a}
+.legend i::before{content:'✓'}
+.legend .off{opacity:.6}.legend .off i{background:none}.legend .off i::before{content:''}
+.chartwrap{position:relative;touch-action:pan-y}
+#chart svg{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:rgba(30,40,58,.92);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4;white-space:nowrap;display:none;z-index:2;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.tip b{font-size:16px}
+/* hourly */
+.hours{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.hours::-webkit-scrollbar{display:none}
+.hour{flex:0 0 58px;text-align:center;display:flex;flex-direction:column;gap:7px;align-items:center;font-weight:600;font-size:15px}
+.hour .ic{font-size:24px;height:28px}
+.hour .pp{font-size:12px;color:#7fd3ff;height:14px}
+.hour .tm{font-size:13px}
+/* daily */
+.day{display:grid;grid-template-columns:86px 44px 40px 1fr 40px;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:17px;font-weight:600}
+.day:first-of-type{border-top:0}
+.day .ic{font-size:22px;text-align:center;line-height:1}.day .ic small{display:block;font-size:11px;color:#7fd3ff}
+.day .lo{color:var(--dim);text-align:right}.day .hi{text-align:right}
+.tbar{height:5px;border-radius:9px;background:rgba(0,0,0,.2);position:relative}
+.tbar i{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#7fd3ff,#ffd60a,#ff9f0a)}
+/* insights */
+.ins{width:100%;border-collapse:collapse;font-size:15px}
+.ins td{padding:8px 4px;border-top:1px solid var(--line)}
+.ins tr:first-child td{border-top:0}
+.ins td.v{font-weight:700;font-size:17px;text-align:right;white-space:nowrap}
+.ins td.n{color:var(--dim);text-align:right;font-size:13px;width:44px}
+.verdict{margin-top:10px;font-size:15px;line-height:1.4;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
+/* tiles */
+.tile{min-height:170px;display:flex;flex-direction:column}
+.tile .foot{margin-top:auto;font-size:14px;line-height:1.3;font-weight:500}
+.moon{font-size:64px;text-align:center;line-height:1.1;margin:2px 0}
+/* history */
+.hist{max-height:340px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.hrow{display:grid;grid-template-columns:118px 92px 62px 1fr 34px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.hrow:first-child{border-top:0}
+.hrow .bp{font-weight:700;font-size:18px;display:flex;align-items:center;gap:6px}
+.hrow .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.hrow .w{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .del{border:0;background:none;color:rgba(255,255,255,.45);font-size:20px;cursor:pointer;padding:4px}
+.hrow .del:hover{color:#ff8a80}
+.empty{color:var(--dim);font-size:15px;padding:18px 0;text-align:center}
+/* dialog */
+dialog{margin:auto;border:0;border-radius:20px;background:#2f3b51;color:#fff;padding:20px;width:min(460px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{font-size:20px;margin-bottom:12px}
+dialog label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+dialog{color-scheme:dark;max-height:86dvh;overflow:auto;overscroll-behavior:contain}
+html.lock,html.lock body{overflow:hidden}
+details{margin-top:16px;border-top:1px solid rgba(255,255,255,.12);padding-top:12px}summary{cursor:pointer;font-size:14px;color:var(--dim);padding:4px 0}
+.syncst{font-size:13px;color:var(--dim);text-align:center;margin-top:6px;min-height:18px}
+dialog input[type=text],dialog input[type=password],dialog select{color:#fff;font:inherit;width:100%;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px;font-size:14px;outline:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{background:rgba(255,255,255,.14);border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer}
+.btn.pri{background:#fff;color:#2c3a52}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:rgba(20,28,42,.92);padding:12px 20px;border-radius:99px;font-size:16px;font-weight:600;transition:.3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:821px){.hero .today{font-size:38px}.hero .today small{font-size:22px}}
+@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px 40px}.s2,.s4{grid-column:1/-1}.hero .temp{font-size:84px}}
+@media(max-width:420px){.inputs input{font-size:32px}.row{flex-wrap:wrap}.save{width:100%}.hrow{grid-template-columns:92px 84px 52px 1fr 28px;font-size:14px}.hrow .w{display:none}.hrow{grid-template-columns:96px 1fr 56px 28px}.day{grid-template-columns:76px 38px 32px 1fr 34px;gap:5px;font-size:16px}.tile{min-height:150px}.big{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="topbtns">
+  <span class="pill" id="setBtn" title="Настройки">⚙︎</span>
+</div>
+
+<header class="hero">
+  <div class="today" id="today"></div>
+  <div class="loc" id="hLoc"></div>
+  <div class="city" id="hCity"></div>
+  <div class="temp" id="hTemp">--°</div>
+  <div class="cond" id="hCond">Загрузка погоды…</div>
+  <div class="hl" id="hHL"></div>
+</header>
+
+<main class="grid">
+  <!-- entry -->
+  <section class="card s2">
+    <div class="title">Записать давление</div>
+    <div class="inputs">
+      <div class="k1"><label for="iSys">Верхнее</label><input id="iSys" type="number" inputmode="numeric" placeholder="120" min="60" max="260"></div>
+      <div class="k2"><label for="iDia">Нижнее</label><input id="iDia" type="number" inputmode="numeric" placeholder="80" min="30" max="160"></div>
+      <div class="k3"><label for="iPul">Пульс</label><input id="iPul" type="number" inputmode="numeric" placeholder="70" min="30" max="220"></div>
+    </div>
+    <div class="row">
+      <input class="notein" id="iNote" type="text" maxlength="80" placeholder="Заметка (необязательно)">
+      <button class="save" id="saveBtn">Сохранить</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="when" id="when"></div>
+    <div class="syncst" id="syncPill"></div>
+  </section>
+
+  <!-- last -->
+  <section class="card s2" id="lastCard"></section>
+
+  <!-- chart -->
+  <section class="card s4">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div><div class="title" style="margin:0">Давление и погода</div><div class="note">Нажмите на точку, чтобы увидеть подробности</div></div>
+      <div class="tabs" id="tabs"><button data-d="7">7 дней</button><button data-d="30">30 дней</button><button data-d="90">90 дней</button></div>
+    </div>
+    <div class="legend" id="legend"><button type="button" data-k="sys" style="--c:var(--sys)"><i></i>Верхнее</button><button type="button" data-k="dia" style="--c:var(--dia)"><i></i>Нижнее</button><button type="button" data-k="pulse" style="--c:var(--pul)"><i></i>Пульс</button><button type="button" data-k="press" style="--c:var(--press)"><i></i>Атм. давление (мм)</button><button type="button" data-k="temp" style="--c:var(--temp)"><i></i>Температура</button><button type="button" data-k="hum" style="--c:var(--hum)"><i></i>Влажность</button><button type="button" data-k="moon" style="--c:var(--moon)"><i></i>Луна</button></div>
+    <div class="chartwrap"><div id="chart"></div><div class="tip" id="tip"></div></div>
+  </section>
+
+  <!-- history -->
+  <section class="card s4">
+    <div class="cap line">📋 Все измерения <span id="histCount" style="margin-left:auto"></span></div>
+    <div class="hist" id="hist"></div>
+  </section>
+
+  <!-- insights + daily -->
+  <section class="card s2" id="insCard"></section>
+  <section class="card s2"><div class="cap line">📅 Прогноз на 7 дней</div><div id="days"></div></section>
+
+  <!-- hourly -->
+  <section class="card s4"><div class="cap line" id="hourCap">🕐 По часам</div><div class="hours" id="hours"></div></section>
+
+  <!-- tiles -->
+  <section class="card tile" id="tPress"></section>
+  <section class="card tile" id="tFeels"></section>
+  <section class="card tile" id="tWind"></section>
+  <section class="card tile" id="tHum"></section>
+  <section class="card tile" id="tRain"></section>
+  <section class="card tile" id="tUV"></section>
+  <section class="card tile" id="tSun"></section>
+  <section class="card tile" id="tMoon"></section>
+</main>
+
+<dialog id="dlg">
+  <h3>Настройки</h3>
+  <label for="sLang">Язык</label>
+  <select id="sLang"><option value="auto">Авто (как на устройстве)</option><option value="ru">Русский</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option></select>
+  <label for="sCity">Место для погоды</label>
+  <div class="note" id="sCur"></div>
+  <form id="sFind" class="btns" style="flex-wrap:nowrap"><input type="text" id="sCity" placeholder="Город, область или страна" style="flex:1;min-width:0" autocomplete="off"><button class="btn" type="submit">Найти</button></form>
+  <div id="sRes" class="btns" style="flex-direction:column;align-items:stretch;flex-wrap:nowrap;max-height:300px;overflow:auto;overscroll-behavior:contain"></div>
+  <label>Резервная копия и для врача</label>
+  <div class="btns">
+    <button class="btn" id="expCsv">Скачать таблицу (CSV)</button>
+    <button class="btn" id="expJson">Скачать копию (JSON)</button>
+    <button class="btn" id="impJson">Загрузить копию</button>
+    <input type="file" id="impFile" accept=".json,application/json" hidden>
+  </div>
+  <details id="sAdv"><summary>Настройка синхронизации с Drive</summary>
+  <div class="note">Синхронизация с папкой Google Drive. Данные хранятся на этом устройстве и копируются в Drive.</div>
+  <label for="sUrl">Адрес синхронизации (Apps Script)</label>
+  <input type="text" id="sUrl" placeholder="https://script.google.com/macros/s/…/exec">
+  <label for="sKey">Ключ</label>
+  <input type="password" id="sKey" placeholder="ключ">
+  <div class="btns">
+    <button class="btn pri" id="sSave">Сохранить и синхронизировать</button>
+  </div>
+  </details>
+  <div class="btns" style="justify-content:flex-end"><button class="btn" id="sClose">Закрыть</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* weather place: default Irondale, changed in the gear menu (bp_loc) */
+/* demo (?demo) keeps its own place and weather cache, default London */
+const DEMO0 = /[?&]demo/.test(location.search), KLOC = DEMO0 ? 'bp_loc_demo' : 'bp_loc', KWX = DEMO0 ? 'bp_wx_demo' : 'bp_wx';
+const DEF_LOC = DEMO0 ? { name: 'London', admin: 'England', country: 'United Kingdom', lat: 51.5085, lon: -0.1257, tz: 'Europe/London' } : { name: 'Irondale', admin: 'Онтарио', lat: 44.885, lon: -78.48, tz: 'America/Toronto' };
+let LOC = (() => { try { const v = JSON.parse(localStorage.getItem(KLOC)); if (v && isFinite(v.lat) && isFinite(v.lon)) return v; } catch {} return DEF_LOC; })();
+const LAT = LOC.lat, LON = LOC.lon, TZ = LOC.tz || 'auto';
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+/* ---------- languages: each row = ru, en, fr, es, de ---------- */
+const LANGS = ['ru', 'en', 'fr', 'es', 'de'];
+const I18N = [
+["Давление и погода", "Blood pressure and weather", "Tension et météo", "Presión y clima", "Blutdruck und Wetter"],
+["Онтарио", "Ontario", "Ontario", "Ontario", "Ontario"],
+["Место для погоды", "Weather location", "Lieu pour la météo", "Lugar del clima", "Ort für das Wetter"],
+["Город, область или страна", "Town, province or country", "Ville, région ou pays", "Ciudad, provincia o país", "Ort, Region oder Land"],
+["Найти", "Search", "Chercher", "Buscar", "Suchen"],
+["Ничего не найдено", "Nothing found", "Rien trouvé", "No se encontró nada", "Nichts gefunden"],
+["Ищу…", "Searching…", "Recherche…", "Buscando…", "Suche…"],
+["Сейчас: {0}", "Now: {0}", "Actuel : {0}", "Ahora: {0}", "Jetzt: {0}"],
+["Загрузка погоды…", "Loading weather…", "Chargement de la météo…", "Cargando el clima…", "Wetter wird geladen…"],
+["Записать давление", "Record blood pressure", "Noter la tension", "Anotar la presión", "Blutdruck eintragen"],
+["Верхнее", "Upper", "Haute", "Alta", "Oberer"],
+["Нижнее", "Lower", "Basse", "Baja", "Unterer"],
+["Пульс", "Pulse", "Pouls", "Pulso", "Puls"],
+["Заметка (необязательно)", "Note (optional)", "Note (facultatif)", "Nota (opcional)", "Notiz (optional)"],
+["Сохранить", "Save", "Enregistrer", "Guardar", "Speichern"],
+["Нажмите на точку, чтобы увидеть подробности", "Tap a point to see details", "Touchez un point pour voir les détails", "Toque un punto para ver los detalles", "Punkt antippen für Details"],
+["7 дней", "7 days", "7 jours", "7 días", "7 Tage"],
+["30 дней", "30 days", "30 jours", "30 días", "30 Tage"],
+["90 дней", "90 days", "90 jours", "90 días", "90 Tage"],
+["Атм. давление (мм)", "Air pressure (mmHg)", "Pression atm. (mmHg)", "Presión atm. (mmHg)", "Luftdruck (mmHg)"],
+["Температура", "Temperature", "Température", "Temperatura", "Temperatur"],
+["Влажность", "Humidity", "Humidité", "Humedad", "Luftfeuchte"],
+["Луна", "Moon", "Lune", "Luna", "Mond"],
+["📅 Прогноз на 7 дней", "📅 7-day forecast", "📅 Prévisions sur 7 jours", "📅 Pronóstico de 7 días", "📅 7-Tage-Vorhersage"],
+["🕐 По часам", "🕐 Hourly", "🕐 Heure par heure", "🕐 Por horas", "🕐 Stündlich"],
+["📋 Все измерения", "📋 All readings", "📋 Toutes les mesures", "📋 Todas las mediciones", "📋 Alle Messungen"],
+["Настройки", "Settings", "Réglages", "Ajustes", "Einstellungen"],
+["Синхронизация с папкой Google Drive. Данные хранятся на этом устройстве и копируются в Drive.", "Sync with a Google Drive folder. Data is kept on this device and copied to Drive.", "Synchronisation avec un dossier Google Drive. Les données restent sur cet appareil et sont copiées dans Drive.", "Sincronización con una carpeta de Google Drive. Los datos se guardan en este dispositivo y se copian en Drive.", "Abgleich mit einem Google-Drive-Ordner. Die Daten bleiben auf diesem Gerät und werden in Drive kopiert."],
+["Адрес синхронизации (Apps Script)", "Sync address (Apps Script)", "Adresse de synchronisation (Apps Script)", "Dirección de sincronización (Apps Script)", "Sync-Adresse (Apps Script)"],
+["Ключ", "Key", "Clé", "Clave", "Schlüssel"],
+["ключ", "key", "clé", "clave", "Schlüssel"],
+["Сохранить и синхронизировать", "Save and sync", "Enregistrer et synchroniser", "Guardar y sincronizar", "Speichern und abgleichen"],
+["Резервная копия и для врача", "Backup and for the doctor", "Sauvegarde et pour le médecin", "Copia de seguridad y para el médico", "Sicherung und für den Arzt"],
+["Скачать таблицу (CSV)", "Download table (CSV)", "Télécharger le tableau (CSV)", "Descargar tabla (CSV)", "Tabelle laden (CSV)"],
+["Скачать копию (JSON)", "Download backup (JSON)", "Télécharger la copie (JSON)", "Descargar copia (JSON)", "Sicherung laden (JSON)"],
+["Загрузить копию", "Restore backup", "Restaurer la copie", "Restaurar copia", "Sicherung einspielen"],
+["Закрыть", "Close", "Fermer", "Cerrar", "Schließen"],
+["Настройка синхронизации с Drive", "Drive sync setup", "Réglage de la synchro Drive", "Configurar sincronización con Drive", "Drive-Abgleich einrichten"],
+["Язык", "Language", "Langue", "Idioma", "Sprache"],
+["Авто (как на устройстве)", "Auto (device language)", "Auto (langue de l'appareil)", "Auto (idioma del dispositivo)", "Auto (Gerätesprache)"],
+["Сегодня", "Today", "Aujourd'hui", "Hoy", "Heute"],
+["~Сегодня", "Today", "Auj.", "Hoy", "Heute"],
+["Вчера", "Yesterday", "Hier", "Ayer", "Gestern"],
+["Ясно", "Clear", "Dégagé", "Despejado", "Klar"],
+["Почти ясно", "Mostly clear", "Peu nuageux", "Mayormente despejado", "Überwiegend klar"],
+["Переменная облачность", "Partly cloudy", "Partiellement nuageux", "Parcialmente nublado", "Teils bewölkt"],
+["Пасмурно", "Cloudy", "Couvert", "Nublado", "Bedeckt"],
+["Туман", "Fog", "Brouillard", "Niebla", "Nebel"],
+["Морось", "Drizzle", "Bruine", "Llovizna", "Nieselregen"],
+["Ледяной дождь", "Freezing rain", "Pluie verglaçante", "Lluvia helada", "Gefrierender Regen"],
+["Дождь", "Rain", "Pluie", "Lluvia", "Regen"],
+["Снег", "Snow", "Neige", "Nieve", "Schnee"],
+["Ливень", "Showers", "Averses", "Chubascos", "Schauer"],
+["Снегопад", "Snow showers", "Averses de neige", "Chubascos de nieve", "Schneeschauer"],
+["Гроза", "Thunderstorm", "Orage", "Tormenta", "Gewitter"],
+["С,СВ,В,ЮВ,Ю,ЮЗ,З,СЗ", "N,NE,E,SE,S,SW,W,NW", "N,NE,E,SE,S,SO,O,NO", "N,NE,E,SE,S,SO,O,NO", "N,NO,O,SO,S,SW,W,NW"],
+["Низкий", "Low", "Faible", "Bajo", "Niedrig"],
+["Средний", "Moderate", "Modéré", "Moderado", "Mittel"],
+["Высокий", "High", "Élevé", "Alto", "Hoch"],
+["Очень высокий", "Very high", "Très élevé", "Muy alto", "Sehr hoch"],
+["Экстремальный", "Extreme", "Extrême", "Extremo", "Extrem"],
+["Новолуние", "New moon", "Nouvelle lune", "Luna nueva", "Neumond"],
+["Растущий серп", "Waxing crescent", "Premier croissant", "Creciente", "Zunehmende Sichel"],
+["Первая четверть", "First quarter", "Premier quartier", "Cuarto creciente", "Erstes Viertel"],
+["Растущая луна", "Waxing gibbous", "Gibbeuse croissante", "Gibosa creciente", "Zunehmender Mond"],
+["Полнолуние", "Full moon", "Pleine lune", "Luna llena", "Vollmond"],
+["Убывающая луна", "Waning gibbous", "Gibbeuse décroissante", "Gibosa menguante", "Abnehmender Mond"],
+["Последняя четверть", "Last quarter", "Dernier quartier", "Cuarto menguante", "Letztes Viertel"],
+["Убывающий серп", "Waning crescent", "Dernier croissant", "Menguante", "Abnehmende Sichel"],
+["Очень высокое", "Very high", "Très élevée", "Muy alta", "Sehr hoch"],
+["Если плохо - звоните 911.", "If you feel unwell, call emergency services.", "En cas de malaise, appelez les secours.", "Si se siente mal, llame a emergencias.", "Bei Beschwerden den Notruf wählen."],
+["Высокое", "High", "Élevée", "Alta", "Hoch"],
+["Повышенное", "Elevated", "Un peu élevée", "Elevada", "Erhöht"],
+["Чуть выше нормы", "Slightly above normal", "Légèrement au-dessus", "Algo por encima", "Leicht erhöht"],
+["Пониженное", "Low", "Basse", "Baja", "Niedrig"],
+["Норма", "Normal", "Normale", "Normal", "Normal"],
+["Нет связи с погодой", "No weather connection", "Météo indisponible", "Sin conexión al clima", "Keine Wetterverbindung"],
+["Погода: нет связи, показываю последнюю", "Weather offline, showing the last one", "Météo hors ligne, dernière connue affichée", "Clima sin conexión, se muestra el último", "Wetter offline, letzter Stand"],
+["{0} · Ощущается {1}°", "{0} · Feels like {1}°", "{0} · Ressenti {1}°", "{0} · Sensación {1}°", "{0} · Gefühlt {1}°"],
+["Макс.: {0}°  Мин.: {1}°", "H: {0}°  L: {1}°", "Max. {0}°  Min. {1}°", "Máx.: {0}°  Mín.: {1}°", "Max. {0}°  Min. {1}°"],
+["Сейчас", "Now", "Maint.", "Ahora", "Jetzt"],
+["Не меняется", "Steady", "Stable", "Estable", "Gleichbleibend"],
+["Растёт", "Rising", "En hausse", "Subiendo", "Steigend"],
+["Падает", "Falling", "En baisse", "Bajando", "Fallend"],
+["{0} за 3 часа. {1} гПа. Норма около 760 мм.", "{0} over 3 hours. {1} hPa. Normal is about 760 mmHg.", "{0} sur 3 heures. {1} hPa. La normale est d'environ 760 mmHg.", "{0} en 3 horas. {1} hPa. Lo normal es unos 760 mmHg.", "{0} in 3 Stunden. {1} hPa. Normal sind etwa 760 mmHg."],
+["🧭 Атм. давление", "🧭 Air pressure", "🧭 Pression atm.", "🧭 Presión atm.", "🧭 Luftdruck"],
+["мм рт. ст.", "mmHg", "mmHg", "mmHg", "mmHg"],
+["мм", "mm", "mm", "mm", "mm"],
+["🌡️ Ощущается", "🌡️ Feels like", "🌡️ Ressenti", "🌡️ Sensación", "🌡️ Gefühlt"],
+["Фактически: {0}°", "Actual: {0}°", "Réel : {0}°", "Real: {0}°", "Tatsächlich: {0}°"],
+["Из-за ветра кажется холоднее.", "Wind makes it feel colder.", "Le vent donne une impression de froid.", "El viento hace que se sienta más frío.", "Durch den Wind fühlt es sich kälter an."],
+["Из-за влажности кажется теплее.", "Humidity makes it feel warmer.", "L'humidité donne une impression de chaleur.", "La humedad hace que se sienta más cálido.", "Durch die Feuchte fühlt es sich wärmer an."],
+["Примерно как на термометре.", "About the same as the actual temperature.", "Proche de la température réelle.", "Similar a la temperatura real.", "Etwa wie die echte Temperatur."],
+["💨 Ветер", "💨 Wind", "💨 Vent", "💨 Viento", "💨 Wind"],
+["км/ч", "km/h", "km/h", "km/h", "km/h"],
+["Порывы: {0} км/ч, {1}", "Gusts: {0} km/h, {1}", "Rafales : {0} km/h, {1}", "Rachas: {0} km/h, {1}", "Böen: {0} km/h, {1}"],
+["💧 Влажность", "💧 Humidity", "💧 Humidité", "💧 Humedad", "💧 Luftfeuchte"],
+["Точка росы {0}°. Видимость {1} км.", "Dew point {0}°. Visibility {1} km.", "Point de rosée {0}°. Visibilité {1} km.", "Punto de rocío {0}°. Visibilidad {1} km.", "Taupunkt {0}°. Sicht {1} km."],
+["☔ Осадки", "☔ Precipitation", "☔ Précipitations", "☔ Precipitación", "☔ Niederschlag"],
+["Завтра ожидается {0} мм, вероятность {1}%.", "Tomorrow: {0} mm expected, {1}% chance.", "Demain : {0} mm prévus, probabilité {1} %.", "Mañana: se esperan {0} mm, probabilidad {1}%.", "Morgen: {0} mm erwartet, {1} % Wahrscheinlichkeit."],
+["☀️ УФ-индекс", "☀️ UV index", "☀️ Indice UV", "☀️ Índice UV", "☀️ UV-Index"],
+["Максимум за сегодня.", "Today's maximum.", "Maximum du jour.", "Máximo de hoy.", "Tageshöchstwert."],
+["Восход", "Sunrise", "Lever", "Amanecer", "Aufgang"],
+["Закат", "Sunset", "Coucher", "Atardecer", "Untergang"],
+["Восход {0}, закат {1}. День {2} ч {3} мин.", "Sunrise {0}, sunset {1}. Daylight {2} h {3} min.", "Lever {0}, coucher {1}. Jour : {2} h {3} min.", "Amanecer {0}, atardecer {1}. Día: {2} h {3} min.", "Aufgang {0}, Untergang {1}. Tag: {2} Std. {3} Min."],
+["🌙 Луна", "🌙 Moon", "🌙 Lune", "🌙 Luna", "🌙 Mond"],
+["Освещена на {0}%.", "{0}% illuminated.", "Éclairée à {0} %.", "Iluminada al {0}%.", "Zu {0} % beleuchtet."],
+["Полнолуние сегодня.", "Full moon today.", "Pleine lune aujourd'hui.", "Luna llena hoy.", "Heute Vollmond."],
+["До полнолуния {0} дн.", "Full moon in {0} days.", "Pleine lune dans {0} j.", "Luna llena en {0} días.", "Vollmond in {0} Tagen."],
+["❤️ Последнее измерение", "❤️ Last reading", "❤️ Dernière mesure", "❤️ Última medición", "❤️ Letzte Messung"],
+["Ещё нет измерений.<br>Введите три числа и нажмите «Сохранить».", "No readings yet.<br>Enter the three numbers and tap Save.", "Aucune mesure pour l'instant.<br>Saisissez les trois chiffres et touchez Enregistrer.", "Aún no hay mediciones.<br>Escriba los tres números y toque Guardar.", "Noch keine Messungen.<br>Drei Zahlen eingeben und Speichern antippen."],
+["Среднее за 7 дней: <b>{0}</b>, пульс <b>{1}</b> ({2} изм.)", "7-day average: <b>{0}</b>, pulse <b>{1}</b> ({2} readings)", "Moyenne sur 7 jours : <b>{0}</b>, pouls <b>{1}</b> ({2} mesures)", "Promedio de 7 días: <b>{0}</b>, pulso <b>{1}</b> ({2} mediciones)", "7-Tage-Schnitt: <b>{0}</b>, Puls <b>{1}</b> ({2} Messungen)"],
+["🔎 Как погода влияет на давление", "🔎 How weather affects blood pressure", "🔎 Effet de la météo sur la tension", "🔎 Cómo influye el clima en la presión", "🔎 Wetter und Blutdruck"],
+["Нужно хотя бы 4 измерения, чтобы увидеть связь с погодой.<br>Сейчас: {0}.", "At least 4 readings are needed to see a link with the weather.<br>So far: {0}.", "Il faut au moins 4 mesures pour voir un lien avec la météo.<br>Pour l'instant : {0}.", "Se necesitan al menos 4 mediciones para ver la relación con el clima.<br>Por ahora: {0}.", "Mindestens 4 Messungen nötig, um einen Zusammenhang zu sehen.<br>Bisher: {0}."],
+["Низкое атм. давление", "Low air pressure", "Pression atm. basse", "Presión atm. baja", "Niedriger Luftdruck"],
+["Высокое атм. давление", "High air pressure", "Pression atm. haute", "Presión atm. alta", "Hoher Luftdruck"],
+["ниже {0} мм", "below {0} mmHg", "moins de {0} mmHg", "menos de {0} mmHg", "unter {0} mmHg"],
+["{0} мм и выше", "{0} mmHg and above", "{0} mmHg et plus", "{0} mmHg o más", "{0} mmHg und mehr"],
+["Холоднее", "Colder", "Plus froid", "Más frío", "Kälter"],
+["Теплее", "Warmer", "Plus chaud", "Más cálido", "Wärmer"],
+["ниже {0}°", "below {0}°", "moins de {0}°", "menos de {0}°", "unter {0}°"],
+["{0}° и выше", "{0}° and above", "{0}° et plus", "{0}° o más", "{0}° und mehr"],
+["Утром", "Morning", "Le matin", "Por la mañana", "Morgens"],
+["до 12:00", "before 12:00", "avant 12 h", "antes de las 12:00", "vor 12 Uhr"],
+["Вечером", "Evening", "Le soir", "Por la tarde", "Abends"],
+["после 17:00", "after 17:00", "après 17 h", "después de las 17:00", "nach 17 Uhr"],
+["атмосферное давление", "air pressure", "pression atmosphérique", "presión atmosférica", "Luftdruck"],
+["температура на улице", "outdoor temperature", "température extérieure", "temperatura exterior", "Außentemperatur"],
+["время дня", "time of day", "moment de la journée", "hora del día", "Tageszeit"],
+["Пока сильной связи с погодой не видно. Продолжайте записывать.", "No strong link with the weather yet. Keep recording.", "Pas de lien net avec la météo pour l'instant. Continuez à noter.", "Aún no se ve una relación clara con el clima. Siga anotando.", "Noch kein deutlicher Zusammenhang mit dem Wetter. Weiter eintragen."],
+["Больше всего влияет <b>{0}</b>: верхнее давление выше на {1} мм, когда «{2}».", "Biggest factor: <b>{0}</b>. Upper pressure is {1} mmHg higher when: {2}.", "Facteur principal : <b>{0}</b>. La tension haute est plus élevée de {1} mmHg quand : {2}.", "Factor principal: <b>{0}</b>. La presión alta sube {1} mmHg cuando: {2}.", "Größter Einfluss: <b>{0}</b>. Der obere Wert ist {1} mmHg höher bei: {2}."],
+["{0} шт.", "{0} total", "{0} au total", "{0} en total", "{0} gesamt"],
+["Здесь появятся все записи.", "All readings will appear here.", "Toutes les mesures apparaîtront ici.", "Aquí aparecerán todas las mediciones.", "Hier erscheinen alle Messungen."],
+["Удалить", "Delete", "Supprimer", "Eliminar", "Löschen"],
+["Нет измерений за этот период", "No readings in this period", "Aucune mesure sur cette période", "Sin mediciones en este período", "Keine Messungen in diesem Zeitraum"],
+["Введите все три числа.", "Enter all three numbers.", "Saisissez les trois chiffres.", "Escriba los tres números.", "Bitte alle drei Zahlen eingeben."],
+["Проверьте числа, похоже на опечатку.", "Check the numbers, this looks like a typo.", "Vérifiez les chiffres, il semble y avoir une erreur.", "Revise los números, parece un error.", "Zahlen prüfen, das sieht nach einem Tippfehler aus."],
+["Верхнее должно быть больше нижнего.", "Upper must be higher than lower.", "La haute doit être supérieure à la basse.", "La alta debe ser mayor que la baja.", "Der obere Wert muss größer sein als der untere."],
+["Сохранено ✓", "Saved ✓", "Enregistré ✓", "Guardado ✓", "Gespeichert ✓"],
+["Удалить запись {0} ({1})?", "Delete reading {0} ({1})?", "Supprimer la mesure {0} ({1}) ?", "¿Eliminar la medición {0} ({1})?", "Messung {0} ({1}) löschen?"],
+["☁︎ Только на устройстве", "☁︎ On this device only", "☁︎ Sur cet appareil", "☁︎ Solo en el dispositivo", "☁︎ Nur auf dem Gerät"],
+["☁︎ Синхронизация…", "☁︎ Syncing…", "☁︎ Synchronisation…", "☁︎ Sincronizando…", "☁︎ Abgleich…"],
+["☁︎ Нет связи с Drive", "☁︎ Drive offline", "☁︎ Drive hors ligne", "☁︎ Drive sin conexión", "☁︎ Drive offline"],
+["👀 Пример данных", "👀 Sample data", "👀 Données d'exemple", "👀 Datos de ejemplo", "👀 Beispieldaten"],
+["Дата", "Date", "Date", "Fecha", "Datum"],
+["Время", "Time", "Heure", "Hora", "Zeit"],
+["Оценка", "Category", "Catégorie", "Categoría", "Einstufung"],
+["Темп. °C", "Temp. °C", "Temp. °C", "Temp. °C", "Temp. °C"],
+["Атм. давление мм", "Air pressure mmHg", "Pression atm. mmHg", "Presión atm. mmHg", "Luftdruck mmHg"],
+["Влажность %", "Humidity %", "Humidité %", "Humedad %", "Luftfeuchte %"],
+["Ветер км/ч", "Wind km/h", "Vent km/h", "Viento km/h", "Wind km/h"],
+["Погода", "Weather", "Météo", "Clima", "Wetter"],
+["Заметка", "Note", "Note", "Nota", "Notiz"],
+["Загружено: {0} новых", "Loaded: {0} new", "Chargé : {0} nouvelles", "Cargado: {0} nuevas", "Geladen: {0} neue"],
+["Не получилось прочитать файл", "Could not read the file", "Impossible de lire le fichier", "No se pudo leer el archivo", "Datei konnte nicht gelesen werden"],
+["Дата и время запишутся сами: {0}", "Date and time are saved automatically: {0}", "Date et heure enregistrées automatiquement : {0}", "La fecha y la hora se guardan solas: {0}", "Datum und Zeit werden automatisch gespeichert: {0}"]
+];
+const lang = (() => {
+  const h = new URLSearchParams(location.hash.slice(1)).get('lang');
+  if (h && (LANGS.includes(h) || h === 'auto')) LS.set('bp_lang', h);
+  const s = LS.get('bp_lang', 'auto');
+  if (LANGS.includes(s)) return s;
+  for (const l of (navigator.languages || [navigator.language || 'en'])) {
+    const c = String(l).slice(0, 2).toLowerCase();
+    if (LANGS.includes(c)) return c;
+    if (c === 'be' || c === 'kk') return 'ru';
+  }
+  return 'en';
+})();
+const DICT = {};
+if (lang !== 'ru') { const li = LANGS.indexOf(lang); I18N.forEach(r => { DICT[r[0]] = r[li]; }); }
+function T(s, ...a) { let r = DICT[s] ?? String(s).replace(/^~/, ''); a.forEach((v, i) => { r = r.replace('{' + i + '}', v); }); return r; }
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const dShort = d => d.toLocaleDateString(lang, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
+const wdShort = d => cap(d.toLocaleDateString(lang, { weekday: 'short' }).replace(/\.$/, ''));
+const hourLbl = s => new Date(s).toLocaleTimeString(lang, { hour: 'numeric' });
+
+let readings = LS.get('bp_readings', []);
+let wx = LS.get(KWX, null);
+if (wx && (wx.lat0 !== LAT || wx.lon0 !== LON) && (wx.lat0 !== undefined || LOC !== DEF_LOC)) wx = null;
+let range = LS.get('bp_range', 30);
+let hid = LS.get('bp_hid', {});
+let sync = LS.get('bp_sync', null);
+const DEMO = /[?&]demo/.test(location.search);
+if (DEMO) {
+  const S = [[138,88,74,'',8],[131,84,70,'',20],[142,90,76,'голова болит',8],[134,85,71,'',20],[129,82,68,'',8],[126,80,66,'',20],[136,87,73,'',8],[130,83,69,'таблетка',20],[133,86,72,'',8],[127,81,67,'',20]];
+  readings = S.map((x, i) => { const d = new Date(Date.now() - (4 - Math.floor(i / 2)) * 864e5); d.setHours(x[4], 15, 0, 0); return { id: 'demo' + i, t: d.toISOString(), sys: x[0], dia: x[1], pulse: x[2], note: x[3], upd: 1 }; }).filter(r => new Date(r.t) <= new Date());
+  range = 7;
+}
+
+const mm = h => Math.round(h * 0.750062);
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const live = () => readings.filter(r => !r.del).sort((a, b) => a.t < b.t ? -1 : 1);
+const avg = a => a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : null;
+const localKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hourKey = d => `${localKey(d)}T${pad(d.getHours())}:00`;
+const hm = d => d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+function dayLabel(d) {
+  const t = new Date(); const y = new Date(Date.now() - 864e5);
+  if (localKey(d) === localKey(t)) return T('Сегодня');
+  if (localKey(d) === localKey(y)) return T('Вчера');
+  return dShort(d);
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
+
+/* ---------- weather words ---------- */
+function wcode(c, day = 1) { const r = wcode0(c, day); return [r[0], T(r[1])]; }
+function wcode0(c, day = 1) {
+  if (c === 0) return [day ? '☀️' : '🌙', 'Ясно'];
+  if (c === 1) return [day ? '🌤️' : '🌙', 'Почти ясно'];
+  if (c === 2) return ['⛅', 'Переменная облачность'];
+  if (c === 3) return ['☁️', 'Пасмурно'];
+  if (c === 45 || c === 48) return ['🌫️', 'Туман'];
+  if (c >= 51 && c <= 57) return ['🌦️', 'Морось'];
+  if (c === 66 || c === 67) return ['🌧️', 'Ледяной дождь'];
+  if (c >= 61 && c <= 65) return ['🌧️', 'Дождь'];
+  if (c >= 71 && c <= 77) return ['🌨️', 'Снег'];
+  if (c >= 80 && c <= 82) return ['🌧️', 'Ливень'];
+  if (c === 85 || c === 86) return ['🌨️', 'Снегопад'];
+  if (c >= 95) return ['⛈️', 'Гроза'];
+  return ['☁️', ''];
+}
+function skyFor(c, day) {
+  if (!day) return ['linear-gradient(180deg,#0f1a33 0%,#1f2d4d 55%,#34415e 100%)', .15];
+  if (c <= 1) return ['linear-gradient(180deg,#2f7dd1 0%,#5aa2e6 50%,#9fc9ef 100%)', .25];
+  if (c === 2) return ['linear-gradient(180deg,#4a7bb3 0%,#7199c4 50%,#a9bfd6 100%)', .55];
+  if (c >= 71 && c <= 86 && !(c >= 80 && c <= 82)) return ['linear-gradient(180deg,#6f7d92 0%,#97a3b4 55%,#c3cad4 100%)', .6];
+  if (c >= 51) return ['linear-gradient(180deg,#3a4558 0%,#566276 50%,#8c8f99 100%)', .7];
+  return ['linear-gradient(180deg,#45536b 0%,#5d6c86 45%,#8a8f9c 100%)', .7];
+}
+function windDir(deg) { return T('С,СВ,В,ЮВ,Ю,ЮЗ,З,СЗ').split(',')[Math.round(deg / 45) % 8]; }
+function uvWord(u) { return T(uvWord0(u)); }
+function uvWord0(u) { return u < 3 ? 'Низкий' : u < 6 ? 'Средний' : u < 8 ? 'Высокий' : u < 11 ? 'Очень высокий' : 'Экстремальный'; }
+
+/* ---------- moon ---------- */
+function moon(d = new Date()) {
+  const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14);
+  const p = (((d - ref) / 864e5 / syn) % 1 + 1) % 1;
+  const ill = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100);
+  const names = [[.03,'🌑','Новолуние'],[.22,'🌒','Растущий серп'],[.28,'🌓','Первая четверть'],[.47,'🌔','Растущая луна'],[.53,'🌕','Полнолуние'],[.72,'🌖','Убывающая луна'],[.78,'🌗','Последняя четверть'],[.97,'🌘','Убывающий серп'],[1.01,'🌑','Новолуние']];
+  const n = names.find(x => p < x[0]);
+  const toFull = Math.round(((0.5 - p + 1) % 1) * syn);
+  const toNew = Math.round(((1 - p) % 1) * syn);
+  return { p, ill, f: (1 - Math.cos(2 * Math.PI * p)) / 2, icon: n[1], name: T(n[2]), toFull, toNew };
+}
+
+/* ---------- blood pressure category ---------- */
+function cat(s, d) { const k = cat0(s, d); return { t: T(k.t), c: k.c, tip: k.tip ? T(k.tip) : '' }; }
+function cat0(s, d) {
+  if (s >= 180 || d >= 120) return { t: 'Очень высокое', c: '#bf5af2', tip: 'Если плохо - звоните 911.' };
+  if (s >= 140 || d >= 90) return { t: 'Высокое', c: '#ff453a', tip: '' };
+  if (s >= 130 || d >= 80) return { t: 'Повышенное', c: '#ff9f0a', tip: '' };
+  if (s >= 120) return { t: 'Чуть выше нормы', c: '#ffd60a', tip: '' };
+  if (s < 90 || d < 60) return { t: 'Пониженное', c: '#64d2ff', tip: '' };
+  return { t: 'Норма', c: '#34c759', tip: '' };
+}
+
+/* ---------- weather data ---------- */
+async function loadWeather() {
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&timezone=${encodeURIComponent(TZ)}&past_days=92&forecast_days=8`
+    + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,dew_point_2m,visibility'
+    + '&hourly=temperature_2m,pressure_msl,weather_code,precipitation_probability,relative_humidity_2m,wind_speed_10m,apparent_temperature,is_day'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max';
+  try {
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(r.status);
+    wx = await r.json(); wx.fetched = Date.now(); wx.lat0 = LAT; wx.lon0 = LON;
+    LS.set(KWX, wx);
+  } catch (e) {
+    if (!wx) { $('#hCond').textContent = T('Нет связи с погодой'); return; }
+    toast(T('Погода: нет связи, показываю последнюю'));
+  }
+  renderAll();
+}
+function hourlyAt(iso) {
+  if (!wx?.hourly) return null;
+  const i = wx.hourly.time.indexOf(hourKey(new Date(iso)));
+  if (i < 0) return null;
+  const h = wx.hourly;
+  return { temp: h.temperature_2m[i], feels: h.apparent_temperature[i], press: h.pressure_msl[i], hum: h.relative_humidity_2m[i], wind: h.wind_speed_10m[i], code: h.weather_code[i] };
+}
+const wxOf = r => r.w || hourlyAt(r.t);
+function snapshot() {
+  const now = new Date().toISOString();
+  if (wx?.current && Date.now() - wx.fetched < 2 * 3600e3) {
+    const c = wx.current;
+    return { temp: c.temperature_2m, feels: c.apparent_temperature, press: c.pressure_msl, hum: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code };
+  }
+  return hourlyAt(now);
+}
+
+/* ---------- render: weather ---------- */
+function renderWeather() {
+  if (!wx?.current) return;
+  const c = wx.current, d = wx.daily, h = wx.hourly;
+  const ti = d.time.indexOf(localKey(new Date()));
+  const [ic, word] = wcode(c.weather_code, c.is_day);
+  $('#hTemp').textContent = Math.round(c.temperature_2m) + '°';
+  $('#hCond').textContent = T('{0} · Ощущается {1}°', word, Math.round(c.apparent_temperature));
+  if (ti >= 0) $('#hHL').textContent = T('Макс.: {0}°  Мин.: {1}°', Math.round(d.temperature_2m_max[ti]), Math.round(d.temperature_2m_min[ti]));
+  const [sky, cl] = skyFor(c.weather_code, c.is_day);
+  document.documentElement.style.setProperty('--sky', sky);
+  document.documentElement.style.setProperty('--clouds', cl);
+
+  // hourly strip
+  const hi = h.time.indexOf(hourKey(new Date()));
+  let hs = '';
+  for (let k = Math.max(hi, 0); k < Math.max(hi, 0) + 24 && k < h.time.length; k++) {
+    const [i2] = wcode(h.weather_code[k], h.is_day[k]);
+    const pp = h.precipitation_probability[k];
+    hs += `<div class="hour"><div class="tm">${k === hi ? T('Сейчас') : hourLbl(h.time[k])}</div><div class="ic">${i2}</div><div class="pp">${pp >= 20 ? pp + '%' : ''}</div><div>${Math.round(h.temperature_2m[k])}°</div></div>`;
+  }
+  $('#hours').innerHTML = hs;
+
+  // daily
+  if (ti >= 0) {
+    const idx = []; for (let k = ti; k < ti + 7 && k < d.time.length; k++) idx.push(k);
+    const lo = Math.min(...idx.map(k => d.temperature_2m_min[k])), hiT = Math.max(...idx.map(k => d.temperature_2m_max[k]));
+    $('#days').innerHTML = idx.map((k, j) => {
+      const dt = new Date(d.time[k] + 'T12:00');
+      const [i3] = wcode(d.weather_code[k]);
+      const pp = d.precipitation_probability_max[k];
+      const L = (d.temperature_2m_min[k] - lo) / (hiT - lo || 1) * 100, R = (d.temperature_2m_max[k] - lo) / (hiT - lo || 1) * 100;
+      return `<div class="day"><div>${j === 0 ? T('~Сегодня') : wdShort(dt)}</div><div class="ic">${i3}${pp >= 30 ? `<small>${pp}%</small>` : ''}</div><div class="lo">${Math.round(d.temperature_2m_min[k])}°</div><div class="tbar"><i style="left:${L}%;right:${100 - R}%"></i></div><div class="hi">${Math.round(d.temperature_2m_max[k])}°</div></div>`;
+    }).join('');
+  }
+
+  // pressure tile
+  const pNow = c.pressure_msl, p3 = hi >= 3 ? h.pressure_msl[hi - 3] : pNow;
+  const dp = pNow - p3;
+  const trend = Math.abs(dp) < 0.7 ? ['→', 'Не меняется'] : dp > 0 ? ['↑', 'Растёт'] : ['↓', 'Падает'];
+  const mmv = mm(pNow), ang = Math.max(-120, Math.min(120, (mmv - 750) / 30 * 120));
+  $('#tPress').innerHTML = `<div class="cap">${T('🧭 Атм. давление')}</div>
+    <svg viewBox="0 0 120 84" style="width:100%;max-width:170px;margin:0 auto;display:block">
+      <path d="M17 76 A48 48 0 1 1 103 76" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9" stroke-linecap="round" stroke-dasharray="1.5 3.2"/>
+      <g transform="rotate(${ang} 60 52)"><line x1="60" y1="8" x2="60" y2="20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+      <text x="60" y="52" text-anchor="middle" font-size="22" fill="#fff" font-weight="600">${trend[0]} ${mmv}</text>
+      <text x="60" y="68" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.65)">${T('мм рт. ст.')}</text>
+    </svg>
+    <div class="foot">${T('{0} за 3 часа. {1} гПа. Норма около 760 мм.', T(trend[1]), Math.round(pNow))}</div>`;
+
+  $('#tFeels').innerHTML = `<div class="cap">${T('🌡️ Ощущается')}</div><div class="big">${Math.round(c.apparent_temperature)}°</div><div class="sub">${T('Фактически: {0}°', Math.round(c.temperature_2m))}</div>
+    <div class="foot">${c.apparent_temperature < c.temperature_2m - 1.5 ? T('Из-за ветра кажется холоднее.') : c.apparent_temperature > c.temperature_2m + 1.5 ? T('Из-за влажности кажется теплее.') : T('Примерно как на термометре.')}</div>`;
+
+  const wa = c.wind_direction_10m + 180;
+  $('#tWind').innerHTML = `<div class="cap">${T('💨 Ветер')}</div>
+    <svg viewBox="0 0 120 120" style="width:100%;max-width:130px;margin:0 auto;display:block">
+      <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="8" stroke-dasharray="1 3"/>
+      <text x="60" y="9" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">${windDir(0)}</text><text x="60" y="118" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">${windDir(180)}</text>
+      <text x="4" y="64" font-size="11" fill="#fff" font-weight="700">${windDir(270)}</text><text x="108" y="64" font-size="11" fill="#fff" font-weight="700">${windDir(90)}</text>
+      <g transform="rotate(${wa} 60 60)"><line x1="60" y1="98" x2="60" y2="22" stroke="#fff" stroke-width="3"/><path d="M60 16 L54 28 L66 28Z" fill="#fff"/><circle cx="60" cy="98" r="4" fill="#fff"/></g>
+      <circle cx="60" cy="60" r="20" fill="rgba(60,75,100,.85)"/>
+      <text x="60" y="61" text-anchor="middle" font-size="16" fill="#fff" font-weight="700">${Math.round(c.wind_speed_10m)}</text><text x="60" y="73" text-anchor="middle" font-size="8" fill="#fff">${T('км/ч')}</text>
+    </svg>
+    <div class="foot">${T('Порывы: {0} км/ч, {1}', Math.round(c.wind_gusts_10m), windDir(c.wind_direction_10m))}</div>`;
+
+  $('#tHum').innerHTML = `<div class="cap">${T('💧 Влажность')}</div><div class="big">${Math.round(c.relative_humidity_2m)}%</div>
+    <div class="foot">${T('Точка росы {0}°. Видимость {1} км.', Math.round(c.dew_point_2m), Math.round((c.visibility || 0) / 1000))}</div>`;
+
+  if (ti >= 0) {
+    $('#tRain').innerHTML = `<div class="cap">${T('☔ Осадки')}</div><div class="big">${(+d.precipitation_sum[ti]).toFixed(d.precipitation_sum[ti] < 10 ? 1 : 0)} ${T('мм')}</div><div class="sub">${T('Сегодня')}</div>
+      <div class="foot">${d.precipitation_sum[ti + 1] != null ? T('Завтра ожидается {0} мм, вероятность {1}%.', (+d.precipitation_sum[ti + 1]).toFixed(1), d.precipitation_probability_max[ti + 1]) : ''}</div>`;
+    const uv = d.uv_index_max[ti] ?? 0;
+    $('#tUV').innerHTML = `<div class="cap">${T('☀️ УФ-индекс')}</div><div class="big">${Math.round(uv)}</div><div class="sub">${uvWord(uv)}</div>
+      <div class="bar" style="background:linear-gradient(90deg,#34c759,#ffd60a,#ff9f0a,#ff453a,#bf5af2)"><i style="left:${Math.min(uv / 11, 1) * 100}%"></i></div>
+      <div class="foot">${T('Максимум за сегодня.')}</div>`;
+    const sr = new Date(d.sunrise[ti]), ss = new Date(d.sunset[ti]), now = new Date();
+    const f = Math.max(0, Math.min(1, (now - sr) / (ss - sr)));
+    const sx = 10 + f * 100, sy = 52 - Math.sin(f * Math.PI) * 38;
+    const len = Math.round((ss - sr) / 60000);
+    const up = now < sr || now > ss;
+    $('#tSun').innerHTML = `<div class="cap">🌅 ${T(up ? 'Восход' : 'Закат')}</div><div class="big">${hm(up ? (now < sr ? sr : new Date(d.sunrise[ti + 1])) : ss)}</div>
+      <svg viewBox="0 0 120 62" style="width:100%;margin:6px 0"><path d="M10 52 Q60 -24 110 52" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/><line x1="0" y1="52" x2="120" y2="52" stroke="rgba(255,255,255,.3)"/>${up ? '' : `<circle cx="${sx}" cy="${sy}" r="5" fill="#fff"/>`}</svg>
+      <div class="foot">${T('Восход {0}, закат {1}. День {2} ч {3} мин.', hm(sr), hm(ss), Math.floor(len / 60), len % 60)}</div>`;
+  }
+  const m = moon();
+  $('#tMoon').innerHTML = `<div class="cap">${T('🌙 Луна')}</div><div class="moon">${m.icon}</div><div class="sub" style="text-align:center">${m.name}</div>
+    <div class="foot">${T('Освещена на {0}%.', m.ill)} ${m.toFull === 0 ? T('Полнолуние сегодня.') : T('До полнолуния {0} дн.', m.toFull)}</div>`;
+}
+
+/* ---------- render: last reading ---------- */
+function renderLast() {
+  const L = live();
+  const el = $('#lastCard');
+  if (!L.length) { el.innerHTML = `<div class="cap">${T('❤️ Последнее измерение')}</div><div class="empty">${T('Ещё нет измерений.<br>Введите три числа и нажмите «Сохранить».')}</div>`; return; }
+  const r = L[L.length - 1], k = cat(r.sys, r.dia), d = new Date(r.t);
+  const week = L.filter(x => Date.now() - new Date(x.t) < 7 * 864e5);
+  const pos = Math.max(0, Math.min(100, (r.sys - 90) / 100 * 100));
+  el.innerHTML = `<div class="cap">${T('❤️ Последнее измерение')} · ${dayLabel(d)}, ${hm(d)}</div>
+    <div class="row" style="align-items:baseline;gap:16px;flex-wrap:wrap"><div class="big" style="font-size:52px;font-weight:500">${r.sys}/${r.dia}</div><div class="sub">💓 ${T('Пульс')} ${r.pulse}</div></div>
+    <div class="sub" style="color:${k.c};margin-top:4px">${k.t}</div>
+    <div class="bar"><i style="left:${pos}%"></i></div>
+    <div class="note">${k.tip ? k.tip + ' ' : ''}${T('Среднее за 7 дней: <b>{0}</b>, пульс <b>{1}</b> ({2} изм.)', avg(week.map(x => x.sys)) + '/' + avg(week.map(x => x.dia)), avg(week.map(x => x.pulse)), week.length)}</div>`;
+}
+
+/* ---------- render: insights ---------- */
+function renderInsights() {
+  const rs = live().map(r => ({ ...r, w: wxOf(r) })).filter(r => r.w);
+  const el = $('#insCard');
+  const head = `<div class="cap line">${T('🔎 Как погода влияет на давление')}</div>`;
+  if (rs.length < 4) { el.innerHTML = head + `<div class="empty">${T('Нужно хотя бы 4 измерения, чтобы увидеть связь с погодой.<br>Сейчас: {0}.', rs.length)}</div>`; return; }
+  const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const mp = med(rs.map(r => r.w.press)), mt = med(rs.map(r => r.w.temp));
+  const groups = [
+    ['Низкое атм. давление', T('ниже {0} мм', mm(mp)), rs.filter(r => r.w.press < mp)],
+    ['Высокое атм. давление', T('{0} мм и выше', mm(mp)), rs.filter(r => r.w.press >= mp)],
+    ['Холоднее', T('ниже {0}°', Math.round(mt)), rs.filter(r => r.w.temp < mt)],
+    ['Теплее', T('{0}° и выше', Math.round(mt)), rs.filter(r => r.w.temp >= mt)],
+    ['Утром', T('до 12:00'), rs.filter(r => new Date(r.t).getHours() < 12)],
+    ['Вечером', T('после 17:00'), rs.filter(r => new Date(r.t).getHours() >= 17)]
+  ];
+  const row = ([a, b, g]) => g.length ? `<tr><td>${T(a)}<div class="note" style="font-size:12px">${b}</div></td><td class="v">${avg(g.map(x => x.sys))}/${avg(g.map(x => x.dia))}</td><td class="n">💓${avg(g.map(x => x.pulse))}</td><td class="n">${g.length}×</td></tr>` : '';
+  const diffs = [[0, 1, 'атмосферное давление'], [2, 3, 'температура на улице'], [4, 5, 'время дня']]
+    .filter(([a, b]) => groups[a][2].length >= 2 && groups[b][2].length >= 2)
+    .map(([a, b, n]) => ({ n, a: groups[a], b: groups[b], d: avg(groups[a][2].map(x => x.sys)) - avg(groups[b][2].map(x => x.sys)) }))
+    .sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+  let verdict = T('Пока сильной связи с погодой не видно. Продолжайте записывать.');
+  if (diffs.length && Math.abs(diffs[0].d) >= 4) {
+    const t = diffs[0], hiG = t.d > 0 ? t.a : t.b;
+    verdict = T('Больше всего влияет <b>{0}</b>: верхнее давление выше на {1} мм, когда «{2}».', T(t.n), Math.abs(t.d), T(hiG[0]));
+  }
+  el.innerHTML = head + `<table class="ins">${groups.map(row).join('')}</table><div class="verdict">${verdict}</div>`;
+}
+
+/* ---------- render: history ---------- */
+function renderHist() {
+  const L = live().reverse();
+  $('#histCount').textContent = L.length ? T('{0} шт.', L.length) : '';
+  if (!L.length) { $('#hist').innerHTML = `<div class="empty">${T('Здесь появятся все записи.')}</div>`; return; }
+  $('#hist').innerHTML = L.map(r => {
+    const d = new Date(r.t), k = cat(r.sys, r.dia), w = wxOf(r);
+    const wt = w ? `${wcode(w.code)[0]} ${Math.round(w.temp)}°, ${mm(w.press)} ${T('мм')}` : '';
+    return `<div class="hrow"><div>${dayLabel(d)}<div class="note" style="font-size:13px">${hm(d)}</div></div>
+      <div class="bp"><span class="dot" style="background:${k.c}"></span>${r.sys}/${r.dia}</div>
+      <div>💓${r.pulse}</div>
+      <div class="w">${esc(wt)}${r.note ? ' · ' + esc(r.note) : ''}</div>
+      <button class="del" data-id="${esc(r.id)}" title="${T('Удалить')}">✕</button></div>`;
+  }).join('');
+}
+
+/* ---------- chart ---------- */
+function drawChart() {
+  const box = $('#chart'); box._wx = null;
+  const W = Math.max(300, box.clientWidth), narrow = W < 520;
+  const padL = 34, padR = 40, top = 10, bpH = narrow ? 170 : 200, gap = 30, wH = narrow ? 70 : 84, H = top + bpH + gap + wH + 22;
+  const now = Date.now(), from = now - range * 864e5;
+  const rs = live().filter(r => +new Date(r.t) >= from);
+  let lo = 60, hi = 160;
+  rs.forEach(r => { lo = Math.min(lo, r.dia - 5, r.pulse - 5); hi = Math.max(hi, r.sys + 5); });
+  lo = Math.floor(lo / 20) * 20; hi = Math.ceil(hi / 20) * 20;
+  const X = t => padL + (t - from) / (now - from) * (W - padL - padR);
+  const Y = v => top + (hi - v) / (hi - lo) * bpH;
+  let s = '';
+  for (let v = lo; v <= hi; v += 20) s += `<line x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.1)"/><text x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="rgba(255,255,255,.55)">${v}</text>`;
+  [[120, '#34c759'], [80, '#34c759'], [140, '#ff9f0a'], [90, '#ff9f0a']].forEach(([v, c]) => { if (v > lo && v < hi) s += `<line x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-opacity=".45" stroke-dasharray="4 5"/>`; });
+  // weather panel
+  const y0 = top + bpH + gap;
+  if (wx?.hourly) {
+    const h = wx.hourly, step = range > 30 ? 3 : 1, pts = [];
+    for (let i = 0; i < h.time.length; i += step) { const t = +new Date(h.time[i]); if (t >= from && t <= now && h.pressure_msl[i] != null) pts.push([t, mm(h.pressure_msl[i]), h.temperature_2m[i], h.relative_humidity_2m?.[i] ?? 50, moon(new Date(t)).f, h.weather_code?.[i], h.is_day?.[i] ?? 1]); }
+    box._wx = { y0, wH, pts: pts.map(p => ({ p, x: X(p[0]) })) };
+    if (pts.length > 1 && ['press', 'temp', 'hum', 'moon'].some(k => !hid[k])) {
+      const pl = Math.min(...pts.map(p => p[1])) - 1, ph = Math.max(...pts.map(p => p[1])) + 1;
+      const tl = Math.min(...pts.map(p => p[2])) - 1, th = Math.max(...pts.map(p => p[2])) + 1;
+      const YP = v => y0 + (ph - v) / (ph - pl) * wH, YT = v => y0 + (th - v) / (th - tl) * wH;
+      const hl = Math.min(...pts.map(p => p[3])) - 2, hh = Math.max(...pts.map(p => p[3])) + 2;
+      const YH = v => y0 + (hh - v) / (hh - hl) * wH, YM = v => y0 + 3 + (1 - v) * (wH - 6);
+      const wl = (i, Yf, c, w, x = '') => `<path d="${pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Yf(p[i]).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`;
+      s += `<rect x="${padL}" y="${y0}" width="${W - padL - padR}" height="${wH}" fill="rgba(0,0,0,.08)" rx="6"/>`;
+      if (!hid.moon) s += wl(4, YM, 'var(--moon)', 1.6, 'stroke-dasharray="2 4" stroke-linecap="round"');
+      if (!hid.hum) s += wl(3, YH, 'var(--hum)', 1.4, 'stroke-opacity=".9"');
+      if (!hid.temp) s += wl(2, YT, 'var(--temp)', 1.6, 'stroke-opacity=".9"');
+      if (!hid.press) s += wl(1, YP, 'var(--press)', 2);
+      if (!hid.press) s += `<text x="${W - padR + 4}" y="${y0 + 10}" font-size="11" fill="#fff">${Math.round(ph)}</text><text x="${W - padR + 4}" y="${y0 + wH}" font-size="11" fill="#fff">${Math.round(pl)}</text>`;
+      if (!hid.temp) s += `<text x="${padL - 6}" y="${y0 + 10}" text-anchor="end" font-size="11" fill="var(--temp)">${Math.round(th)}°</text><text x="${padL - 6}" y="${y0 + wH}" text-anchor="end" font-size="11" fill="var(--temp)">${Math.round(tl)}°</text>`;
+    }
+  }
+  // x ticks
+  const stepD = range <= 7 ? 1 : range <= 30 ? (narrow ? 7 : 5) : (narrow ? 30 : 15);
+  const d0 = new Date(from); d0.setHours(0, 0, 0, 0);
+  for (let t = +d0 + 864e5; t <= now; t += stepD * 864e5) {
+    const d = new Date(t);
+    s += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${y0 + wH}" stroke="rgba(255,255,255,.06)"/><text x="${X(t)}" y="${H - 4}" text-anchor="middle" font-size="${W < 400 ? 10 : 11}" fill="rgba(255,255,255,.6)">${range <= 7 ? wdShort(d) + ' ' + d.getDate() : dShort(d)}</text>`;
+  }
+  // bp lines
+  const line = (k, c, dash) => rs.length > 1 && !hid[k] ? `<path d="${rs.map((r, i) => (i ? 'L' : 'M') + X(+new Date(r.t)).toFixed(1) + ' ' + Y(r[k]).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="${dash ? 1.8 : 2.6}" stroke-linejoin="round" ${dash ? 'stroke-dasharray="5 4"' : ''}/>` : '';
+  s += line('pulse', 'var(--pul)', 1) + line('dia', 'var(--dia)') + line('sys', 'var(--sys)');
+  const rad = rs.length > 60 ? 2.5 : 4;
+  rs.forEach(r => { const x = X(+new Date(r.t)); [['sys', 'sys', 0], ['dia', 'dia', 0], ['pulse', 'pul', 1]].forEach(([k, c, d]) => { if (!hid[k]) s += `<circle cx="${x}" cy="${Y(r[k])}" r="${rad - d}" fill="var(--${c})"/>`; }); });
+  if (!rs.length) s += `<text x="${W / 2}" y="${top + bpH / 2}" text-anchor="middle" font-size="15" fill="rgba(255,255,255,.7)">${T('Нет измерений за этот период')}</text>`;
+  s += `<line id="cur" x1="0" x2="0" y1="${top}" y2="${y0 + wH}" stroke="#fff" stroke-opacity=".6" style="display:none"/>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${s}</svg>`;
+  box._pts = rs.map(r => ({ r, x: X(+new Date(r.t)) }));
+  box._W = W;
+}
+function chartTip(ev) {
+  const box = $('#chart'), tip = $('#tip'), cur = box.querySelector('#cur');
+  const rect = box.getBoundingClientRect(), x = (ev.clientX - rect.left) * box._W / rect.width, y = (ev.clientY - rect.top) * box._W / rect.width;
+  const bw = box._wx;
+  if (bw && y >= bw.y0 - 12) {
+    let b = null; bw.pts.forEach(q => { if (!b || Math.abs(q.x - x) < Math.abs(b.x - x)) b = q; });
+    const [t, pr, te, hu, , code, day] = b.p, d = new Date(t), mo = moon(d);
+    tip.innerHTML = `${dayLabel(d)}, ${hm(d)}<br><b>${code != null ? wcode(code, day)[0] + ' ' : ''}${Math.round(te)}°</b> · ${pr} ${T('мм')} · 💧${Math.round(hu)}%<br>${mo.icon} ${mo.name}, ${mo.ill}%`;
+    tip.style.display = 'block';
+    const px = b.x * rect.width / box._W, sc = rect.width / box._W;
+    tip.style.left = Math.max(0, Math.min(rect.width - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px';
+    tip.style.top = Math.max(0, bw.y0 * sc - tip.offsetHeight - 6) + 'px';
+    cur.setAttribute('x1', b.x); cur.setAttribute('x2', b.x); cur.style.display = '';
+    return;
+  }
+  if (!box._pts?.length) { tip.style.display = 'none'; cur.style.display = 'none'; return; }
+  let best = null; box._pts.forEach(p => { if (!best || Math.abs(p.x - x) < Math.abs(best.x - x)) best = p; });
+  if (!best || Math.abs(best.x - x) > 40) { tip.style.display = 'none'; cur.style.display = 'none'; return; }
+  const r = best.r, d = new Date(r.t), w = wxOf(r), k = cat(r.sys, r.dia);
+  tip.innerHTML = `${dayLabel(d)}, ${hm(d)}<br><b style="color:${k.c}">${r.sys}/${r.dia}</b> · 💓${r.pulse}` +
+    (w ? `<br>${wcode(w.code)[0]} ${Math.round(w.temp)}° · ${mm(w.press)} ${T('мм')} · 💧${Math.round(w.hum)}%` : '') + `<br>${moon(d).icon} ${moon(d).name}, ${moon(d).ill}%` + (r.note ? `<br>${esc(r.note)}` : '');
+  tip.style.display = 'block';
+  const px = best.x * rect.width / box._W;
+  tip.style.left = Math.max(0, Math.min(rect.width - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px';
+  tip.style.top = '0px';
+  cur.setAttribute('x1', best.x); cur.setAttribute('x2', best.x); cur.style.display = '';
+}
+
+/* ---------- data ---------- */
+function persist() { if (DEMO) return; LS.set('bp_readings', readings); }
+function merge(a, b) {
+  const m = new Map();
+  [...a, ...b].forEach(r => { if (!r?.id) return; const o = m.get(r.id); if (!o || (r.upd || 0) > (o.upd || 0)) m.set(r.id, r); });
+  return [...m.values()];
+}
+function renderData() { renderLast(); renderInsights(); renderHist(); drawChart(); }
+function renderAll() { renderWeather(); renderData(); }
+
+function saveReading() {
+  const sys = +$('#iSys').value, dia = +$('#iDia').value, pulse = +$('#iPul').value;
+  const err = $('#err');
+  if (!sys || !dia || !pulse) { err.textContent = T('Введите все три числа.'); return; }
+  if (sys < 60 || sys > 260 || dia < 30 || dia > 160 || pulse < 30 || pulse > 220) { err.textContent = T('Проверьте числа, похоже на опечатку.'); return; }
+  if (dia >= sys) { err.textContent = T('Верхнее должно быть больше нижнего.'); return; }
+  err.textContent = '';
+  const now = new Date();
+  const r = { id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), t: now.toISOString(), sys, dia, pulse, note: $('#iNote').value.trim(), w: snapshot(), upd: Date.now() };
+  readings.push(r); persist();
+  ['#iSys', '#iDia', '#iPul', '#iNote'].forEach(s => $(s).value = '');
+  document.activeElement?.blur();
+  renderData();
+  toast(T('Сохранено ✓'));
+  syncNow();
+}
+function delReading(id) {
+  const r = readings.find(x => x.id === id); if (!r) return;
+  const d = new Date(r.t);
+  if (!confirm(T('Удалить запись {0} ({1})?', r.sys + '/' + r.dia, dayLabel(d) + ', ' + hm(d)))) return;
+  r.del = true; r.upd = Date.now(); persist(); renderData(); syncNow();
+}
+
+/* ---------- sync with Google Drive (Apps Script) ---------- */
+function setSync(s) {
+  const p = $('#syncPill');
+  const t = { off: T('☁︎ Только на устройстве'), busy: T('☁︎ Синхронизация…'), ok: '☁︎ Drive ✓ ' + hm(new Date()), err: T('☁︎ Нет связи с Drive') }[s];
+  p.textContent = t; p.style.color = s === 'err' ? '#ffb4a8' : '';
+}
+let syncing = false;
+async function syncNow(quiet) {
+  if (DEMO) { $('#syncPill').textContent = T('👀 Пример данных'); return; }
+  if (!sync?.url) { setSync('off'); return; }
+  if (syncing) return; syncing = true; setSync('busy');
+  try {
+    const r = await fetch(sync.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: sync.key, action: 'save', readings }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'error');
+    const before = JSON.stringify(live());
+    readings = merge(readings, j.readings || []); persist();
+    if (JSON.stringify(live()) !== before) renderData();
+    setSync('ok');
+  } catch (e) { setSync('err'); if (!quiet) console.warn('sync', e); }
+  finally { syncing = false; }
+}
+(function readHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('sync')) {
+    sync = { url: h.get('sync'), key: h.get('key') || '' }; LS.set('bp_sync', sync);
+    history.replaceState(null, '', location.pathname + location.search);
+  } else if (h.has('lang')) history.replaceState(null, '', location.pathname + location.search);
+})();
+
+/* ---------- export / import ---------- */
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function exportCsv() {
+  const rows = [['Дата', 'Время', 'Верхнее', 'Нижнее', 'Пульс', 'Оценка', 'Темп. °C', 'Атм. давление мм', 'Влажность %', 'Ветер км/ч', 'Погода', 'Заметка'].map(x => T(x))];
+  live().forEach(r => { const d = new Date(r.t), w = wxOf(r) || {}; rows.push([localKey(d), hm(d), r.sys, r.dia, r.pulse, cat(r.sys, r.dia).t, w.temp != null ? Math.round(w.temp) : '', w.press ? mm(w.press) : '', w.hum ?? '', w.wind != null ? Math.round(w.wind) : '', w.code != null ? wcode(w.code)[1] : '', r.note || '']); });
+  download(`blood-pressure-${localKey(new Date())}.csv`, '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+}
+
+/* ---------- wiring ---------- */
+function tick() { const d = new Date(); $('#today').innerHTML = `<small>${cap(d.toLocaleDateString(lang, { weekday: 'long' }))}</small>${d.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*[гр]\.$/, '')}`; $('#when').textContent = T('Дата и время запишутся сами: {0}', dShort(d) + ', ' + hm(d)); }
+$('#saveBtn').onclick = saveReading;
+['#iSys', '#iDia', '#iPul', '#iNote'].forEach((s, i, a) => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); i < a.length - 1 && !$(a[i + 1]).value && i < 2 ? $(a[i + 1]).focus() : saveReading(); } }));
+$('#iSys').addEventListener('input', e => { if (e.target.value.length >= 3) $('#iDia').focus(); });
+$('#iDia').addEventListener('input', e => { if (e.target.value.length >= 2 && +e.target.value >= 40) $('#iPul').focus(); });
+$('#hist').addEventListener('click', e => { const b = e.target.closest('.del'); if (b) delReading(b.dataset.id); });
+function setLegend() { $('#legend').querySelectorAll('button').forEach(b => { b.classList.toggle('off', !!hid[b.dataset.k]); b.setAttribute('aria-pressed', !hid[b.dataset.k]); }); }
+$('#legend').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (hid[b.dataset.k]) delete hid[b.dataset.k]; else hid[b.dataset.k] = 1; LS.set('bp_hid', hid); setLegend(); drawChart(); $('#tip').style.display = 'none'; });
+setLegend();
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; range = +b.dataset.d; LS.set('bp_range', range); setTabs(); drawChart(); $('#tip').style.display = 'none'; });
+function setTabs() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', +b.dataset.d === range)); }
+const cw = $('.chartwrap'); cw.addEventListener('pointermove', chartTip); cw.addEventListener('click', chartTip);
+cw.addEventListener('pointerleave', () => { $('#tip').style.display = 'none'; const c = $('#cur'); if (c) c.style.display = 'none'; });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawChart, 150); });
+$('#setBtn').onclick = () => { $('#sUrl').value = sync?.url || ''; $('#sKey').value = sync?.key || ''; $('#sAdv').open = false; document.documentElement.classList.add('lock'); $('#dlg').showModal(); };
+$('#dlg').addEventListener('close', () => document.documentElement.classList.remove('lock'));
+$('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#sClose').onclick = () => $('#dlg').close();
+$('#sSave').onclick = () => { const url = $('#sUrl').value.trim(); sync = url ? { url, key: $('#sKey').value.trim() } : null; LS.set('bp_sync', sync); $('#dlg').close(); syncNow(); };
+$('#expCsv').onclick = exportCsv;
+$('#expJson').onclick = () => download(`blood-pressure-backup-${localKey(new Date())}.json`, JSON.stringify({ readings }, null, 1), 'application/json');
+$('#impJson').onclick = () => $('#impFile').click();
+$('#impFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); const n = live().length; readings = merge(readings, j.readings || j); persist(); renderData(); toast(T('Загружено: {0} новых', live().length - n)); syncNow(); }
+  catch { toast(T('Не получилось прочитать файл')); }
+  e.target.value = '';
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncNow(true); if (!wx || Date.now() - wx.fetched > 15 * 60e3) loadWeather(); } });
+setInterval(() => syncNow(true), 5 * 60e3);
+setInterval(tick, 20e3);
+
+(function staticI18n() {
+  document.documentElement.lang = lang; document.title = T('Давление и погода');
+  if (lang !== 'ru') {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) { const p = n.parentElement; if (!p || /SCRIPT|STYLE/.test(p.tagName)) continue; const x = n.nodeValue.trim(); if (x && DICT[x]) n.nodeValue = n.nodeValue.replace(x, DICT[x]); }
+    document.querySelectorAll('[placeholder]').forEach(e => { e.placeholder = T(e.placeholder); });
+  }
+  $('#hCity').textContent = LOC.name; $('#hLoc').textContent = [T(LOC.admin), LOC.country].filter(Boolean).join(', ');
+  $('#sCur').textContent = T('Сейчас: {0}', [LOC.name, LOC.admin && T(LOC.admin), LOC.country].filter(Boolean).join(', '));
+  $('#sFind').onsubmit = async e => {
+    e.preventDefault(); const q = $('#sCity').value.trim(); if (!q) return;
+    const box = $('#sRes'); box.textContent = T('Ищу…');
+    try {
+      // "Irondale Ontario" / "Irondale, Canada": search the place name, then keep matches for the rest
+      const geo = async n => (await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n)}&count=100&language=${lang}`)).json()).results || [];
+      const parts = q.split(',').map(x => x.trim()).filter(Boolean), words = parts[0].split(/\s+/);
+      let found = [];
+      for (let k = words.length; k >= 1 && !found.length; k--) {
+        const name = words.slice(0, k).join(' '), rest = [...words.slice(k), ...parts.slice(1)].join(' ').toLowerCase().split(/[\s,]+/).filter(Boolean);
+        const res = await geo(name);
+        found = res.filter(p => { const h = [p.admin1, p.admin2, p.country, p.country_code].join(' ').toLowerCase(); return rest.every(w => h.includes(w)); });
+      }
+      box.textContent = '';
+      if (!found.length) { box.textContent = T('Ничего не найдено'); return; }
+      // places in the current country (or the device's region) go first; show all, list scrolls
+      const reg = (String(navigator.language || '').split('-')[1] || '').toUpperCase(), cc = LOC.country || (LOC === DEF_LOC ? 'Canada' : '');
+      const score = p => (p.country === cc ? 2 : 0) + (p.country_code === reg ? 1 : 0);
+      found = found.map((p, i) => [p, i]).sort((a, b) => score(b[0]) - score(a[0]) || a[1] - b[1]).map(x => x[0]);
+      found.forEach(p => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.textAlign = 'left'; b.style.flexShrink = '0';
+        b.textContent = [p.name, p.admin1, p.country].filter(Boolean).join(', ');
+        b.onclick = () => { LS.set(KLOC, { name: p.name, admin: p.admin1 || '', country: p.country || '', lat: p.latitude, lon: p.longitude, tz: p.timezone || 'auto' }); localStorage.removeItem(KWX); location.reload(); };
+        box.appendChild(b);
+      });
+    } catch { box.textContent = T('Нет связи с погодой'); }
+  };
+  $('#sLang').value = LS.get('bp_lang', 'auto');
+  $('#sLang').onchange = e => { LS.set('bp_lang', e.target.value); location.reload(); };
+})();
+tick(); setTabs(); renderAll(); loadWeather(); syncNow(true);
+</script>
+</body>
+</html>
