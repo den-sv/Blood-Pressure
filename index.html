@@ -419,7 +419,7 @@ const hourLbl = s => new Date(s).toLocaleTimeString(lang, { hour: 'numeric' });
 let readings = LS.get('bp_readings', []);
 let wx = LS.get(KWX, null);
 if (wx && (wx.lat0 !== LAT || wx.lon0 !== LON) && (wx.lat0 !== undefined || LOC !== DEF_LOC)) wx = null;
-let range = LS.get('bp_range', 30);
+let range = 7; // always opens on 7 days
 let hid = LS.get('bp_hid', {});
 let sync = LS.get('bp_sync', null);
 const DEMO = /[?&]demo/.test(location.search);
@@ -847,7 +847,7 @@ $('#hist').addEventListener('click', e => { const b = e.target.closest('.del'); 
 function setLegend() { $('#legend').querySelectorAll('button').forEach(b => { b.classList.toggle('off', !!hid[b.dataset.k]); b.setAttribute('aria-pressed', !hid[b.dataset.k]); }); }
 $('#legend').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (hid[b.dataset.k]) delete hid[b.dataset.k]; else hid[b.dataset.k] = 1; LS.set('bp_hid', hid); setLegend(); drawChart(); $('#tip').style.display = 'none'; });
 setLegend();
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; range = +b.dataset.d; LS.set('bp_range', range); setTabs(); drawChart(); $('#tip').style.display = 'none'; });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; range = +b.dataset.d; setTabs(); drawChart(); $('#tip').style.display = 'none'; });
 function setTabs() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', +b.dataset.d === range)); }
 const cw = $('.chartwrap'); cw.addEventListener('pointermove', chartTip); cw.addEventListener('click', chartTip);
 cw.addEventListener('pointerleave', () => { $('#tip').style.display = 'none'; const c = $('#cur'); if (c) c.style.display = 'none'; });
