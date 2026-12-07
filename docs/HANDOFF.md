@@ -54,3 +54,4 @@ Run a static server in the repo (`python3 -m http.server 8771`) and open `http:/
 - 2026-12-07: location results: all shown in a scroll list, places in the current country first ("irondale" alone now lists Ontario on top).
 - 2026-12-07: demo (?demo) defaults to London, UK and keeps its own place/weather (bp_loc_demo, bp_wx_demo), so it never touches the real setup.
 - 2026-12-07: chart always opens on 7 days (range no longer remembered).
+- 2026-12-07: repo deleted and recreated with one commit (old history had the private Drive folder id). Pages re-enabled, same URL.
